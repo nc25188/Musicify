@@ -1,22 +1,307 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Musicify</title>
-  <style>
-    body{
-      background:black;
-      color:white;
-      font-family:Arial;
-      text-align:center;
-      padding:50px;
-    }
-    h1{
-      color:#1DB954;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Musicify</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#121212;
+color:white;
+height:100vh;
+display:flex;
+}
+
+.sidebar{
+width:240px;
+background:#000;
+padding:20px;
+}
+
+.logo{
+color:#1DB954;
+font-size:30px;
+font-weight:bold;
+margin-bottom:30px;
+}
+
+.menu div{
+padding:12px 0;
+color:#b3b3b3;
+}
+
+.main{
+flex:1;
+padding:20px;
+overflow-y:auto;
+}
+
+.search{
+width:100%;
+padding:12px;
+border:none;
+border-radius:30px;
+font-size:16px;
+margin-bottom:20px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
+gap:20px;
+}
+
+.card{
+background:#181818;
+padding:15px;
+border-radius:12px;
+cursor:pointer;
+transition:.3s;
+}
+
+.card:hover{
+background:#282828;
+}
+
+.card img{
+width:100%;
+border-radius:10px;
+}
+
+.title{
+margin-top:10px;
+font-weight:bold;
+}
+
+.artist{
+font-size:14px;
+color:#aaa;
+}
+
+.player{
+position:fixed;
+bottom:0;
+left:0;
+right:0;
+height:90px;
+background:#181818;
+display:flex;
+align-items:center;
+justify-content:space-between;
+padding:15px 25px;
+border-top:1px solid #333;
+}
+
+.nowplaying{
+display:flex;
+align-items:center;
+gap:15px;
+}
+
+.nowplaying img{
+width:60px;
+height:60px;
+border-radius:8px;
+}
+
+.controls button{
+background:#1DB954;
+border:none;
+color:white;
+padding:10px 15px;
+margin:0 5px;
+border-radius:50%;
+cursor:pointer;
+}
+
+.controls button:hover{
+background:#1ed760;
+}
+
+.volume{
+width:120px;
+}
+</style>
 </head>
+
 <body>
-  <h1>🎵 Musicify</h1>
-  <p>Website is working!</p>
+
+<div class="sidebar">
+<div class="logo">Musicify</div>
+<div class="menu">
+<div>🏠 Home</div>
+<div>🔍 Search</div>
+<div>🎵 Library</div>
+<div>❤️ Liked Songs</div>
+</div>
+</div>
+
+<div class="main">
+
+<input
+class="search"
+id="searchInput"
+placeholder="Search songs..."
+onkeyup="filterSongs()">
+
+<div class="grid" id="songs"></div>
+
+</div>
+
+<div class="player">
+
+<div class="nowplaying">
+<img id="cover" src="covers/default.jpg">
+<div>
+<div id="songName">Select a song</div>
+<div id="artistName">Musicify</div>
+</div>
+</div>
+
+<div class="controls">
+<button onclick="prevSong()">⏮</button>
+<button onclick="togglePlay()">▶</button>
+<button onclick="nextSong()">⏭</button>
+</div>
+
+<input
+type="range"
+class="volume"
+min="0"
+max="1"
+step="0.01"
+value="1"
+oninput="audio.volume=this.value">
+
+</div>
+
+<audio id="audio"></audio>
+
+<script>
+
+const tracks = [
+
+{
+title:"Song One",
+artist:"Artist",
+file:"songs/song1.mp3",
+cover:"covers/song1.jpg"
+},
+
+{
+title:"Song Two",
+artist:"Artist",
+file:"songs/song2.mp3",
+cover:"covers/song2.jpg"
+},
+
+{
+title:"Song Three",
+artist:"Artist",
+file:"songs/song3.mp3",
+cover:"covers/song3.jpg"
+}
+
+];
+
+let current = 0;
+
+const audio = document.getElementById("audio");
+
+function renderSongs(list){
+
+const container=document.getElementById("songs");
+
+container.innerHTML="";
+
+list.forEach((song,index)=>{
+
+container.innerHTML += `
+<div class="card" onclick="playSong(${index})">
+<img src="${song.cover}">
+<div class="title">${song.title}</div>
+<div class="artist">${song.artist}</div>
+</div>
+`;
+
+});
+}
+
+function playSong(index){
+
+current=index;
+
+audio.src=tracks[index].file;
+
+document.getElementById("songName").innerText=
+tracks[index].title;
+
+document.getElementById("artistName").innerText=
+tracks[index].artist;
+
+document.getElementById("cover").src=
+tracks[index].cover;
+
+audio.play();
+}
+
+function togglePlay(){
+
+if(audio.paused)
+audio.play();
+else
+audio.pause();
+
+}
+
+function nextSong(){
+
+current++;
+
+if(current>=tracks.length)
+current=0;
+
+playSong(current);
+
+}
+
+function prevSong(){
+
+current--;
+
+if(current<0)
+current=tracks.length-1;
+
+playSong(current);
+
+}
+
+function filterSongs(){
+
+const q=document
+.getElementById("searchInput")
+.value
+.toLowerCase();
+
+const filtered=
+tracks.filter(song=>
+song.title.toLowerCase().includes(q)
+);
+
+renderSongs(filtered);
+}
+
+renderSongs(tracks);
+
+</script>
+
 </body>
 </html>
