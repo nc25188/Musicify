@@ -16,8 +16,9 @@ font-family:Arial,sans-serif;
 body{
 background:#121212;
 color:white;
-height:100vh;
 display:flex;
+height:100vh;
+overflow:hidden;
 }
 
 .sidebar{
@@ -27,26 +28,42 @@ padding:20px;
 }
 
 .logo{
-color:#1DB954;
-font-size:30px;
+font-size:32px;
 font-weight:bold;
-margin-bottom:30px;
+color:#1DB954;
+margin-bottom:25px;
 }
 
 .menu div{
-padding:12px 0;
-color:#b3b3b3;
+padding:14px;
+margin-bottom:8px;
+border-radius:8px;
+cursor:pointer;
+transition:.2s;
+}
+
+.menu div:hover{
+background:#1f1f1f;
 }
 
 .main{
 flex:1;
 padding:20px;
 overflow-y:auto;
+padding-bottom:120px;
 }
 
-.search{
+.page{
+display:none;
+}
+
+.page.active{
+display:block;
+}
+
+.search-box{
 width:100%;
-padding:12px;
+padding:14px;
 border:none;
 border-radius:30px;
 font-size:16px;
@@ -61,7 +78,7 @@ gap:20px;
 
 .card{
 background:#181818;
-padding:15px;
+padding:12px;
 border-radius:12px;
 cursor:pointer;
 transition:.3s;
@@ -69,10 +86,13 @@ transition:.3s;
 
 .card:hover{
 background:#282828;
+transform:translateY(-3px);
 }
 
 .card img{
 width:100%;
+height:180px;
+object-fit:cover;
 border-radius:10px;
 }
 
@@ -82,8 +102,9 @@ font-weight:bold;
 }
 
 .artist{
-font-size:14px;
 color:#aaa;
+font-size:14px;
+margin-top:4px;
 }
 
 .player{
@@ -91,75 +112,113 @@ position:fixed;
 bottom:0;
 left:0;
 right:0;
-height:90px;
+height:95px;
 background:#181818;
+border-top:1px solid #333;
 display:flex;
 align-items:center;
 justify-content:space-between;
-padding:15px 25px;
-border-top:1px solid #333;
+padding:10px 20px;
 }
 
-.nowplaying{
+.now-playing{
 display:flex;
 align-items:center;
 gap:15px;
+width:250px;
 }
 
-.nowplaying img{
+.now-playing img{
 width:60px;
 height:60px;
 border-radius:8px;
 }
 
+.controls{
+text-align:center;
+flex:1;
+}
+
 .controls button{
 background:#1DB954;
 border:none;
-color:white;
-padding:10px 15px;
+padding:10px 14px;
 margin:0 5px;
 border-radius:50%;
 cursor:pointer;
+color:white;
+font-size:16px;
 }
 
 .controls button:hover{
 background:#1ed760;
 }
 
+.progress{
+width:100%;
+max-width:500px;
+margin-top:10px;
+}
+
 .volume{
-width:120px;
+width:140px;
+}
+
+h1{
+margin-bottom:20px;
 }
 </style>
 </head>
-
 <body>
 
 <div class="sidebar">
+
 <div class="logo">Musicify</div>
+
 <div class="menu">
-<div>🏠 Home</div>
-<div>🔍 Search</div>
-<div>🎵 Library</div>
-<div>❤️ Liked Songs</div>
+<div onclick="showPage('home')">🏠 Home</div>
+<div onclick="showPage('search')">🔍 Search</div>
+<div onclick="showPage('library')">🎵 Library</div>
+<div onclick="showPage('liked')">❤️ Liked Songs</div>
 </div>
+
 </div>
 
 <div class="main">
 
+<div id="home" class="page active">
+<h1>Home</h1>
+<div class="grid" id="homeSongs"></div>
+</div>
+
+<div id="search" class="page">
+<h1>Search</h1>
+
 <input
-class="search"
+class="search-box"
 id="searchInput"
 placeholder="Search songs..."
-onkeyup="filterSongs()">
+onkeyup="searchSongs()">
 
-<div class="grid" id="songs"></div>
+<div class="grid" id="searchResults"></div>
+</div>
+
+<div id="library" class="page">
+<h1>Your Library</h1>
+<div class="grid" id="librarySongs"></div>
+</div>
+
+<div id="liked" class="page">
+<h1>Liked Songs</h1>
+<div class="grid" id="likedSongs"></div>
+</div>
 
 </div>
 
 <div class="player">
 
-<div class="nowplaying">
-<img id="cover" src="covers/default.jpg">
+<div class="now-playing">
+<img id="cover" src="covers/song1.jpg">
 <div>
 <div id="songName">Select a song</div>
 <div id="artistName">Musicify</div>
@@ -167,6 +226,8 @@ onkeyup="filterSongs()">
 </div>
 
 <div class="controls">
+
+<div>
 <button onclick="prevSong()">⏮</button>
 <button onclick="togglePlay()">▶</button>
 <button onclick="nextSong()">⏭</button>
@@ -174,12 +235,22 @@ onkeyup="filterSongs()">
 
 <input
 type="range"
-class="volume"
+id="progressBar"
+class="progress"
+value="0">
+
+</div>
+
+<div>
+<input
+type="range"
 min="0"
 max="1"
 step="0.01"
 value="1"
+class="volume"
 oninput="audio.volume=this.value">
+</div>
 
 </div>
 
@@ -191,40 +262,47 @@ const tracks = [
 
 {
 title:"Song One",
-artist:"Artist",
+artist:"Artist One",
 file:"songs/song1.mp3",
 cover:"covers/song1.jpg"
 },
 
 {
 title:"Song Two",
-artist:"Artist",
+artist:"Artist Two",
 file:"songs/song2.mp3",
 cover:"covers/song2.jpg"
 },
 
 {
 title:"Song Three",
-artist:"Artist",
+artist:"Artist Three",
 file:"songs/song3.mp3",
 cover:"covers/song3.jpg"
 }
 
 ];
 
-let current = 0;
+let current=0;
 
-const audio = document.getElementById("audio");
+const audio=document.getElementById("audio");
+const progressBar=document.getElementById("progressBar");
 
-function renderSongs(list){
+function showPage(id){
 
-const container=document.getElementById("songs");
+document
+.querySelectorAll(".page")
+.forEach(page=>page.classList.remove("active"));
 
-container.innerHTML="";
+document
+.getElementById(id)
+.classList.add("active");
 
-list.forEach((song,index)=>{
+}
 
-container.innerHTML += `
+function createCard(song,index){
+
+return `
 <div class="card" onclick="playSong(${index})">
 <img src="${song.cover}">
 <div class="title">${song.title}</div>
@@ -232,7 +310,23 @@ container.innerHTML += `
 </div>
 `;
 
+}
+
+function renderSongs(){
+
+const home=document.getElementById("homeSongs");
+const library=document.getElementById("librarySongs");
+
+home.innerHTML="";
+library.innerHTML="";
+
+tracks.forEach((song,index)=>{
+
+home.innerHTML += createCard(song,index);
+library.innerHTML += createCard(song,index);
+
 });
+
 }
 
 function playSong(index){
@@ -255,10 +349,22 @@ audio.play();
 
 function togglePlay(){
 
-if(audio.paused)
+if(audio.src===""){
+
+playSong(0);
+return;
+
+}
+
+if(audio.paused){
+
 audio.play();
-else
+
+}else{
+
 audio.pause();
+
+}
 
 }
 
@@ -266,8 +372,11 @@ function nextSong(){
 
 current++;
 
-if(current>=tracks.length)
+if(current>=tracks.length){
+
 current=0;
+
+}
 
 playSong(current);
 
@@ -277,29 +386,71 @@ function prevSong(){
 
 current--;
 
-if(current<0)
+if(current<0){
+
 current=tracks.length-1;
+
+}
 
 playSong(current);
 
 }
 
-function filterSongs(){
+function searchSongs(){
 
-const q=document
+const q=
+document
 .getElementById("searchInput")
 .value
 .toLowerCase();
 
-const filtered=
-tracks.filter(song=>
-song.title.toLowerCase().includes(q)
-);
+const area=
+document
+.getElementById("searchResults");
 
-renderSongs(filtered);
+area.innerHTML="";
+
+tracks.forEach((song,index)=>{
+
+if(
+song.title.toLowerCase().includes(q)
+||
+song.artist.toLowerCase().includes(q)
+){
+
+area.innerHTML += createCard(song,index);
+
 }
 
-renderSongs(tracks);
+});
+
+}
+
+audio.addEventListener("timeupdate",()=>{
+
+if(audio.duration){
+
+progressBar.value=
+(audio.currentTime/audio.duration)*100;
+
+}
+
+});
+
+progressBar.addEventListener("input",()=>{
+
+if(audio.duration){
+
+audio.currentTime=
+(audio.duration*progressBar.value)/100;
+
+}
+
+});
+
+audio.addEventListener("ended",nextSong);
+
+renderSongs();
 
 </script>
 
